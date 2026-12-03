@@ -10,7 +10,7 @@ export function createGlobalGameRecorder(getUser){
   if(location.pathname.split('/').pop()==='ledger.html'){document.dispatchEvent(new Event('open-global-game-editor'));return}
   if(dialog?.open)return;openOwner=user.id;
   dialog=document.createElement('dialog');dialog.className='global-game-recorder';dialog.setAttribute('aria-label','Record a Game');const loading=document.createElement('div');loading.className='global-recorder-loading';loading.setAttribute('role','status');loading.textContent='Loading game editor…';const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.onclick=close;loading.append(cancel);
-  frame=document.createElement('iframe');frame.title='Record a Game';frame.src='./ledger.html?record_embed=1';frame.hidden=true;dialog.append(loading,frame);document.body.append(dialog);
+  frame=document.createElement('iframe');frame.title='Record a Game';frame.src='./ledger.html?record_embed=1&v=recorder-auth-fix-1';frame.hidden=true;dialog.append(loading,frame);document.body.append(dialog);
   dialog.addEventListener('cancel',e=>{e.preventDefault();if(ready)frame.contentWindow.postMessage({type:'recorder-request-close'},location.origin);else close()});
   dialog.showModal();cancel.focus();timer=setTimeout(()=>{if(dialog?.open&&!ready){loading.firstChild.textContent='The game editor could not load. Close this window and try again.'}},20000);
  }
