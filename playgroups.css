@@ -33,3 +33,26 @@
 .pg-invited-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}.pg-invited-player{position:relative;min-width:0}.pg-invited-player .player-passport-card{min-height:60px;padding-right:50px}.pg-invited-player>.pg-cancel-invitation{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:28px;padding:0;border-radius:6px;font-size:0;line-height:0;color:#ff9393!important;background:#402326!important;border-color:#a96565!important}.pg-invited-player>.pg-cancel-invitation:hover{background:#642e34!important;border-color:#f49c9c!important}.pg-cancel-invitation:focus-visible{outline:2px solid #e7d3a7;outline-offset:2px}
 
 .pg-cancel-invitation::before,.pg-cancel-invitation::after{content:"";position:absolute;top:50%;left:50%;width:12px;height:1.5px;border-radius:1px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg);pointer-events:none}.pg-cancel-invitation::after{transform:translate(-50%,-50%) rotate(-45deg)}
+/* First place has a broader artwork window, with the same row budget in each report. */
+.pg-ranking-list,.pg-commander-list{min-height:484px}
+.pg-ranking-row.pg-first-place,.pg-commander-row.pg-first-place{min-height:176px;margin:0 0 12px;padding:10px;border:1px solid #c9aa75;border-radius:11px;background:linear-gradient(125deg,#2d4535,#142b29);box-shadow:inset 0 0 0 1px #c9aa7522,0 5px 20px #0002}
+.pg-first-place .pg-rank-number{font-size:16px;color:#f1d495;align-self:start;padding-top:7px}
+.pg-ranking-row.pg-first-place .player-passport-card{min-height:152px;border-color:#bca373}
+.pg-ranking-row.pg-first-place .player-passport-copy>strong{font-size:23px}
+.pg-ranking-row.pg-first-place .pg-rank-score>strong{font-size:23px;color:#efcf8f}
+.pg-commander-row.pg-first-place .pg-commander-art{position:relative;isolation:isolate;border-color:#8b805c}
+.pg-leader-label{position:absolute;z-index:1;top:7px;left:8px;border:1px solid #c9aa7599;background:#102522e8;border-radius:5px;color:#f3d89c;padding:3px 8px;font:650 10px/1.4 system-ui}
+.pg-first-place .pg-commander-copy strong{font-size:18px}.pg-first-place .pg-commander-rate>strong{font-size:22px;color:#efcf8f}
+.pg-ledger-game{display:grid;grid-template-columns:160px minmax(0,1fr) 100px;align-items:stretch;padding:0;gap:0;border:1px solid #4a7364;border-radius:12px;overflow:hidden;background:#102725;margin-bottom:9px;min-height:110px}
+.pg-game-art{min-width:0;background:linear-gradient(135deg,#2d544a,#15312d);overflow:hidden}.pg-game-art img{display:block;width:100%;height:100%;max-height:150px;object-fit:cover;object-position:center 30%}
+.pg-game-copy{min-width:0;padding:13px 18px}.pg-group-game .pg-game-copy time{font-size:11px;letter-spacing:.03em;display:block}.pg-group-game .pg-game-copy strong{font:700 17px/1.3 system-ui;display:block;margin:4px 0}.pg-group-game .pg-game-copy p{font-size:12px;line-height:1.4}.pg-group-game .pg-game-copy small{display:block;font-size:11px;color:#b4c9bb;margin-top:4px}
+.pg-game-result{align-self:center;margin:12px 15px 12px 0;padding:12px 5px;border:1px solid #557369;border-radius:8px;text-align:center;font:750 11px/1.3 system-ui;color:#d0dccc;background:#1d3a32;overflow-wrap:anywhere}.pg-game-result.win{font-size:15px;background:#245641;border-color:#70a184;color:#b7f1ce}.pg-game-result.loss{font-size:15px;background:#452c31;border-color:#94676d;color:#ffc7cc}
+@media(max-width:850px){.pg-ranking-list,.pg-commander-list{min-height:0}}
+@media(max-width:600px){.pg-ledger-game{grid-template-columns:86px minmax(0,1fr);grid-template-rows:auto auto}.pg-game-art{grid-row:1/3}.pg-game-art img{max-height:none}.pg-game-copy{padding:11px 12px 7px}.pg-group-game .pg-game-copy strong{font-size:15px}.pg-game-result{grid-column:2;margin:0 12px 11px;font-size:10px;padding:8px}.pg-game-result.win,.pg-game-result.loss{font-size:14px}.pg-ranking-row.pg-first-place{grid-template-columns:20px minmax(0,1fr) 60px;gap:5px;padding:8px}.pg-ranking-row.pg-first-place .player-passport-copy>strong{font-size:19px}.pg-ranking-row.pg-first-place .pg-rank-score>strong{font-size:19px}.pg-first-place .pg-commander-copy strong{font-size:16px}}
+.pg-first-place .pg-commander-art>img{object-fit:contain;object-position:center;background:#112b28}
+/* A full portrait-sized art window for the leading commander, without empty side panels. */
+.pg-commander-row.pg-first-place{grid-template-columns:minmax(130px,40%) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:8px 14px}
+.pg-commander-row.pg-first-place .pg-commander-art{grid-column:1;grid-row:1/3;height:152px}
+.pg-commander-row.pg-first-place .pg-commander-copy{grid-column:2;grid-row:1;align-self:end}
+.pg-commander-row.pg-first-place .pg-commander-rate{grid-column:2;grid-row:2;align-self:start}
+@media(max-width:450px){.pg-commander-row.pg-first-place{grid-template-columns:minmax(0,1fr) 72px;grid-template-rows:auto auto;gap:8px 12px}.pg-commander-row.pg-first-place .pg-commander-art{grid-column:1/-1;grid-row:1;height:152px}.pg-commander-row.pg-first-place .pg-commander-copy{grid-column:1;grid-row:2;align-self:center}.pg-commander-row.pg-first-place .pg-commander-rate{grid-column:2;grid-row:2;align-self:center}}
