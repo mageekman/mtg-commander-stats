@@ -1,4 +1,4 @@
-import {createGlobalGameRecorder} from './global-game-recorder.js?v=1';
+import {createGlobalGameRecorder} from './global-game-recorder.js?v=recorder-auth-fix-1';
 import {createPlaygroupInviteClaimer} from './playgroup-invite-link.js?v=group-invites-1';
 import {createSiteAnnouncements} from './site-announcements.js?v=partner-support-1';
 import './personal-invites.js?v=1';
