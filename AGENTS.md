@@ -49,6 +49,7 @@ When adding any new Ledger statistic:
 
 - Aggregate only `private.playgroup_games` snapshots, never personal Ledger games or private profile statistics. The public stats wrapper stays security invoker and the private implementation must require current membership; invitees cannot view the dashboard.
 - Count each shared event once. Player rankings use recorded participant IDs and current membership, never names/handles guessed from free text. Win-rate ties use games played, followed by stable identity ordering.
+- Commander performance ranks by exact win rate descending, then appearances descending, then stable name order. Apply that ordering before the top-20 limit. Only overall first place receives the larger highlighted card, and saved passport framing remains in effect.
 - Commander performance counts seat appearances, including guests and former members in shared history. Mirrored commanders have multiple appearances and only the winning seat earns a win. Keep this denominator clear in the UI.
 - Filter dates in the database before aggregating, use the existing group/date index, and return aggregates rather than downloading game histories. Keep ranking/commander pagination compact and reuse the central artwork cache and saved passport framing.
 
