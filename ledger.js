@@ -150,9 +150,12 @@ $('adjustHistoryArtwork').onclick=async()=>{
 $('deck').addEventListener('change',syncOwnCommander);
 drawPlayers();
 $('date').value=new Date().toLocaleDateString('en-CA');
-async function load(){
+let pendingLedgerLoad=null;
+function load(){
+ if(pendingLedgerLoad)return pendingLedgerLoad;
  const done=startStatLoading($('statisticsSection'));
- try{return await loadLedger()}finally{done()}
+ pendingLedgerLoad=(async()=>{try{return await loadLedger()}finally{done();pendingLedgerLoad=null}})();
+ return pendingLedgerLoad;
 }
 async function loadLedger(){
  historyLinker.clear();
@@ -192,7 +195,7 @@ function setEditorOpen(open){
  if(open)gamePlaygroup.load(true);
  const dialog=$('gameEditor');
  if(open&&!dialog.open){dialog.showModal();requestAnimationFrame(()=>$('deck').focus())}
- else if(!open&&dialog.open){dialog.close();tellRecorder('recorder-close')}
+ else if(!open&&dialog.open)dialog.close();
  document.body.classList.toggle('game-editor-open',open);
  $('openGameForm').setAttribute('aria-expanded',String(open));
 }
@@ -200,8 +203,9 @@ $('openGameForm').onclick=()=>{
  if(!user){location.href='./sign-in.html';return}
  resetEditor();message('');setEditorOpen(true);
 };
-$('closeGameEditor').onclick=()=>{if(!savingGame)resetEditor()};
-$('gameEditor').addEventListener('cancel',event=>{event.preventDefault();if(!savingGame)resetEditor()});
+function cancelGameEditor(){if(!savingGame){resetEditor();tellRecorder('recorder-close')}}
+$('closeGameEditor').onclick=cancelGameEditor;
+$('gameEditor').addEventListener('cancel',event=>{event.preventDefault();cancelGameEditor()});
 $('gameEditor').addEventListener('close',()=>{if(!$('gameEditor').open){document.body.classList.remove('game-editor-open');$('openGameForm').setAttribute('aria-expanded','false')}});
 function resetEditor(){
  gamePlaygroup.reset();
@@ -236,7 +240,7 @@ function editGame(game){
  $('deck').focus();
  message('Editing saved game. Save changes when finished.');
 }
-$('cancelEdit').onclick=()=>{if(!savingGame){resetEditor();message('')}};
+$('cancelEdit').onclick=()=>{if(!savingGame){cancelGameEditor();message('')}};
 
 let historyPage=1;
 for(const id of ['historyDeckFilter','historyPeriodFilter','historyResultFilter','historyDateSort','historyPageSize'])$(id).addEventListener('change',()=>{historyPage=1;render()});
@@ -580,8 +584,18 @@ window.addEventListener('hashchange',()=>{
 
 
 
-sb.auth.onAuthStateChange((_event,session)=>{if((session?.user?.id||null)!==(user?.id||null))setTimeout(()=>load().catch(e=>message(e.message)),0)});
+let authLoadVersion=0;
+sb.auth.onAuthStateChange((_event,session)=>{
+ const version=++authLoadVersion,expectedOwner=session?.user?.id||null;
+ if(expectedOwner===(user?.id||null))return;
+ setTimeout(async()=>{try{
+  // INITIAL_SESSION may arrive while getUser is still resolving. Let that load
+  // finish before deciding whether the account actually changed.
+  if(pendingLedgerLoad)await pendingLedgerLoad;
+  if(version===authLoadVersion&&expectedOwner!==(user?.id||null))await load();
+ }catch(error){message(error.message)}},0);
+});
 
 document.addEventListener('open-global-game-editor',()=>{if(!editorReady){pendingGlobalEditor=true;return}resetEditor();message('');setEditorOpen(true)});
-window.addEventListener('message',event=>{if(embeddedRecorder&&event.origin===location.origin&&event.source===window.parent&&event.data?.type==='recorder-request-close'&&!savingGame)resetEditor()});
+window.addEventListener('message',event=>{if(embeddedRecorder&&event.origin===location.origin&&event.source===window.parent&&event.data?.type==='recorder-request-close')cancelGameEditor()});
 document.addEventListener('command-ledger-game-recorded',event=>{if(user?.id===event.detail?.ownerId)refresh().catch(()=>{})});
