@@ -56,3 +56,16 @@
 .pg-commander-row.pg-first-place .pg-commander-copy{grid-column:2;grid-row:1;align-self:end}
 .pg-commander-row.pg-first-place .pg-commander-rate{grid-column:2;grid-row:2;align-self:start}
 @media(max-width:450px){.pg-commander-row.pg-first-place{grid-template-columns:minmax(0,1fr) 72px;grid-template-rows:auto auto;gap:8px 12px}.pg-commander-row.pg-first-place .pg-commander-art{grid-column:1/-1;grid-row:1;height:152px}.pg-commander-row.pg-first-place .pg-commander-copy{grid-column:1;grid-row:2;align-self:center}.pg-commander-row.pg-first-place .pg-commander-rate{grid-column:2;grid-row:2;align-self:center}}
+
+/* Member records share the artwork frame; all ranks use the same composition. */
+.pg-ranking-row,.pg-ranking-row.pg-first-place{grid-template-columns:25px minmax(0,1fr)}
+.pg-ranking-row .player-passport-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px}
+.pg-ranking-row .player-passport-copy{align-self:end}
+.pg-ranking-row .pg-rank-score{position:relative;z-index:1;text-shadow:0 1px 5px #000;text-align:right}
+.pg-ranking-row .pg-rank-score>strong{font-size:26px;line-height:1.15}
+.pg-ranking-row .pg-rank-score>small{font-size:11px;white-space:nowrap;margin-top:5px}
+.pg-ranking-row .player-passport-shade{background:linear-gradient(90deg,#061114d9,#06111444 45%,#061114c9),linear-gradient(0deg,#061114b3,transparent)}
+.pg-ranking-row.pg-first-place .pg-rank-score>strong{font-size:34px}
+.pg-ranking-row.pg-first-place .pg-rank-score{align-self:end;padding-bottom:2px}
+.pg-first-place .pg-commander-art>img{object-fit:cover;object-position:center 30%}
+@media(max-width:450px){.pg-ranking-row,.pg-ranking-row.pg-first-place{grid-template-columns:20px minmax(0,1fr);gap:6px}.pg-ranking-row .player-passport-card{padding:10px;gap:6px}.pg-ranking-row .pg-rank-score>strong{font-size:23px}.pg-ranking-row .pg-rank-score>small{font-size:9px}.pg-ranking-row.pg-first-place .pg-rank-score>strong{font-size:29px}.pg-ranking-row .player-passport-copy>strong{font-size:15px}.pg-ranking-row.pg-first-place .player-passport-copy>strong{font-size:19px}}
