@@ -25,3 +25,5 @@
 
 /* Keep bracket and theme together without reserving space for absent details. */
 .deck-detail-fields:has(>.deck-detail-bracket):has(>.deck-detail-theme){grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}.deck-detail-fields:has(>.deck-detail-bracket):has(>.deck-detail-theme)>div{grid-column:1/-1}.deck-detail-fields:has(>.deck-detail-bracket):has(>.deck-detail-theme)>.deck-detail-bracket,.deck-detail-fields:has(>.deck-detail-bracket):has(>.deck-detail-theme)>.deck-detail-theme{grid-column:auto}
+
+.public-deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}.public-deck-card{min-width:0;border:1px solid var(--cl-line);border-radius:12px;overflow:hidden;background:#142a27}.public-deck-card img{display:block;width:100%;height:auto}.public-deck-card p{padding:8px;margin:0;font-size:13px;overflow-wrap:anywhere}
