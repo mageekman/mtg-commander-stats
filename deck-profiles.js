@@ -1,4 +1,4 @@
-import {setBulkDeckEditor} from './bulk-deck-edit.js?v=1';
+import {setBulkDeckEditor} from './bulk-deck-editor.js?v=1';
 import {commanderNames as splitCommanders} from './commander-pairs.js?v=1';
 import {loadHomepageDeckRecords} from './homepage-deck-records.js?v=prepared-perf-1';
 import {createGameHistoryLinker,historyDeckTitle,markHistoryPlayer,historyFriendDeckSlot} from './game-history-links.js?v=1';
