@@ -1,6 +1,11 @@
 // Newest first. Summarize shipped features, fixes, and stability improvements.
 // Dates reflect publication; group related changes and omit minor layout tweaks.
 export const changelogEntries=[
+ {date:'2026-12-05',title:'Bulk deck editing and deck privacy',updates:[
+  'Use Bulk edit on My Decks to select active or archived decks and change their visibility, bracket, theme, or archive status together. Fields you leave unchanged keep their current values.',
+  'Set individual decks to Public or Private when creating or editing them. Deck pages show their visibility alongside the deck details.',
+  'Public decks share details, enabled record stats, and card lists with signed-in players. Private deck pages are limited to their owner. Personal notes stay private, and profile statistics keep their separate sharing settings.'
+ ]},
  {date:'2026-11-23',title:'Partner Support',updates:[
   'Record two commanders on a deck or for an opponent using the Second Commander? checkbox.',
   'Both commanders stay together in game history, friend-deck selections, shared views, and deck profiles. Your own game uses the commanders saved on your selected deck.',

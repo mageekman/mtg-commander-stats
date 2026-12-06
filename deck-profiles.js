@@ -1,3 +1,4 @@
+import {setBulkDeckEditor} from './bulk-deck-edit.js?v=1';
 import {commanderNames as splitCommanders} from './commander-pairs.js?v=1';
 import {loadHomepageDeckRecords} from './homepage-deck-records.js?v=prepared-perf-1';
 import {createGameHistoryLinker,historyDeckTitle,markHistoryPlayer,historyFriendDeckSlot} from './game-history-links.js?v=1';
@@ -197,6 +198,7 @@ function sortDecksForDisplay(list,stats,sort,direction){
 async function refresh(){
  historyLinker.clear();
 const {data:{user}}=await sb.auth.getUser();
+setBulkDeckEditor({client:sb,user,decks:[],onSaved:refresh});
 const friendNames=user?loadFriendDisplayNames(sb):Promise.resolve(new Map());
 let data,error;
 if(!user){data=demoDecks}else{
@@ -205,6 +207,7 @@ if(error){const fallback=await sb.from('decks').select('id,name,commander,create
 }
 if(error){$('deckGallery').textContent=error.message;return}
 decks=data||[];
+setBulkDeckEditor({client:sb,user,decks,onSaved:refresh});
 let winRates=new Map(),recordError=null;
 const recentRequest=user?sb.from('personal_games').select('id,deck_id,played_at,won,players,first_player,winner_player').eq('owner_id',user.id).order('played_at',{ascending:false}).order('id',{ascending:false}).limit(4):Promise.resolve({data:demoGames});
 const [recentResult,totals]=await Promise.all([recentRequest,user?loadHomepageDeckRecords(sb).then(data=>({data}),error=>({error})):Promise.resolve({data:null})]);
