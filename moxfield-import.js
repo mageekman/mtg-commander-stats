@@ -12,6 +12,8 @@ let parsed=null,savedDecklist=null,validatedText=null,listVersion=0,correctedLis
 saveButton.disabled=false;
 const editId=new URLSearchParams(location.search).get('id');
 const isEditing=!!editId;let editLoaded=!isEditing;
+let visibilityChanged=false;const visibility=$('importVisibility');visibility.onchange=()=>{visibilityChanged=true};
+const visibilityReady=isEditing?Promise.resolve():sb.auth.getUser().then(async({data:{user}})=>{if(!user)return;const{data,error}=await sb.from('profiles').select('public_full_stats,share_deck_stats').eq('id',user.id).maybeSingle();if(!error&&data&&!visibilityChanged)visibility.value=String(!!(data.public_full_stats||data.share_deck_stats))}).catch(()=>{});
 if(isEditing){
  document.title='Edit deck · Command Ledger';
  const heading=document.querySelector('.archive-import-header .site-heading-title');if(heading)heading.textContent='Edit deck';
@@ -23,11 +25,12 @@ async function loadExisting(){
  if(!/^[0-9a-f-]{36}$/i.test(editId)){status.textContent='Invalid deck link.';return}
  const {user,error:authError}=await readPageUser(sb);
  if(!user){showAuthPrompt(status,{message:'Sign in to edit this deck.',error:authError});return}
- let {data,error}=await sb.from('decks').select('id,name,commander,decklist,decklist_url,bracket_level,theme,notes').eq('id',editId).eq('owner_id',user.id).single();
+ let {data,error}=await sb.from('decks').select('id,name,commander,decklist,decklist_url,bracket_level,theme,notes,is_public').eq('id',editId).eq('owner_id',user.id).single();
 
  if(error||!data){status.textContent='Deck not found or you do not have permission to edit it.';return}
  setupDeckRemoval({sb,deckId:editId,ownerId:user.id,onComplete:()=>{window.location.href='./index.html#profiles'}});
- $('importDeckName').value=data.name;
+ $('importDeckName').value=data.name;visibility.value=String(data.is_public===true);$('legacyDeckVisibility').hidden=data.is_public!==null;
+
  commanderPairField.set(data.commander);
  $('importText').value=data.decklist||'';$('importDeckUrl').value=data.decklist_url||'';$('importBracket').value=data.bracket_level==null?'':String(data.bracket_level);$('importTheme').value=data.theme||'';$('importNotes').value=data.notes||'';
  savedDecklist=$('importText').value;editLoaded=true;saveButton.disabled=false;status.textContent='Deck loaded. Only changes to the decklist require validation.';
@@ -247,9 +250,10 @@ saveButton.onclick=async()=>{
  if(rawUrl){try{const url=new URL(rawUrl);if(!['http:','https:'].includes(url.protocol))throw Error('Invalid protocol');decklist_url=url.href}catch{status.textContent='Enter a valid http or https decklist link.';return}}
  saveButton.disabled=true;
  try{
+ await visibilityReady;
  const {data:{user}}=await sb.auth.getUser();
  if(!user){status.textContent='Sign in to save this deck. Your decklist will stay here.';return}
- const values={name,commander,decklist_url,bracket_level,theme,notes};if(!unchanged)values.decklist=list;
+ const values={name,commander,decklist_url,bracket_level,theme,notes};if(!isEditing||visibilityChanged)values.is_public=visibility.value==='true';if(!unchanged)values.decklist=list;
  let {error}=isEditing
  ?await sb.from('decks').update(values).eq('id',editId).eq('owner_id',user.id).select('id').single()
  :await sb.from('decks').insert({owner_id:user.id,...values});

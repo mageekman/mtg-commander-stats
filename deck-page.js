@@ -1,6 +1,6 @@
 import {commanderNames as splitCommanders} from './commander-pairs.js?v=1';
-import {createDeckHero} from './deck-hero.js?v=details-row-1';
-import {renderSharedDeck} from './shared-deck.js?v=second-commanders-1';
+import {createDeckHero} from './deck-hero.js?v=visibility-1';
+import {renderSharedDeck} from './shared-deck.js?v=visibility-1';
 import {readPageUser,showAuthPrompt} from './auth-page-state.js?v=playgroups-1';
 import {mountDeckPerformance} from './deck-performance.js?v=global-recorder-1';
 function colorIdentityIcons(colors){
@@ -56,10 +56,11 @@ function type(c){
 }
 function element(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
 async function loadSharedDeck(sourceGame=null){
- const {data,error}=await sb.rpc('get_connected_friend_deck',{target_deck:id,source_game:sourceGame});
- if(error||!data){$('status').textContent='Deck not found or you do not have permission to view it.';return}
+ let {data,error}=await sb.rpc('get_public_deck',{target_deck:id});
+ if(!data?.id){const shared=await sb.rpc('get_connected_friend_deck',{target_deck:id,source_game:sourceGame});data=shared.data;error=shared.error}
+ if(error||!data?.id){$('status').textContent='Deck not found or you do not have permission to view it.';return}
  document.title=data.name+' · Command Ledger';$('deckTitle').querySelector('.site-heading-title').textContent=data.name;$('status').textContent='';
- await renderSharedDeck($('deckContent'),data,{fetchCards,colorIdentityIcons});
+ await renderSharedDeck($('deckContent'),data,{fetchCards,colorIdentityIcons,parseDecklist:parse});
 }
 async function run(){
  if(!id||!/^[0-9a-f-]{36}$/i.test(id)){$('status').textContent='Invalid deck link.';return}
@@ -67,7 +68,7 @@ async function run(){
  if(!user){showAuthPrompt($('status'),{message:'Sign in to view this deck.',error:authError});return}
  const sourceGame=new URLSearchParams(location.search).get('game');
  if(sourceGame){if(!/^[0-9a-f-]{36}$/i.test(sourceGame)){$('status').textContent='Invalid game link.';return}await loadSharedDeck(sourceGame);return}
- let {data:deck,error}=await sb.from('decks').select('id,name,commander,decklist,decklist_url,archived_at,owner_id,bracket_level,theme,notes').eq('id',id).single();
+ let {data:deck,error}=await sb.from('decks').select('id,name,commander,decklist,decklist_url,archived_at,owner_id,bracket_level,theme,notes,is_public').eq('id',id).single();
  if(error){const fallback=await sb.from('decks').select('id,name,commander,decklist,archived_at,owner_id').eq('id',id).single();if(!fallback.error){deck=fallback.data;error=null}}
 
  if(error||!deck){await loadSharedDeck();return}
