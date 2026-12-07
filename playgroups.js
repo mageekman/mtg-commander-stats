@@ -1,4 +1,4 @@
-import {mountPlaygroupDashboard} from './playgroup-dashboard.js?v=rank-highlights-1';
+import {mountPlaygroupDashboard} from './playgroup-dashboard.js?v=popularity-1';
 import {mountPlaygroupGames} from './playgroup-games.js?v=rank-highlights-1';
 import {clearPlaygroupInvite} from './playgroup-invite-link.js?v=group-invites-1';
 import {mountFriendAction} from './friends.js?v=playgroup-popup-1';
