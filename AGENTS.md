@@ -51,6 +51,7 @@ When adding any new Ledger statistic:
 - Count each shared event once. Player rankings use recorded participant IDs and current membership, never names/handles guessed from free text. Win-rate ties use games played, followed by stable identity ordering.
 - Commander performance ranks by exact win rate descending, then appearances descending, then stable name order. Apply that ordering before the top-20 limit. Only overall first place receives the larger highlighted card, and saved passport framing remains in effect.
 - Commander performance counts seat appearances, including guests and former members in shared history. Mirrored commanders have multiple appearances and only the winning seat earns a win. Keep this denominator clear in the UI.
+- Commander popularity counts distinct shared events per commander, so mirrored seats count once per game. Rank the complete aggregate by games descending before the top-20 limit, with stable name ties; never derive popularity from the win-rate top 20. Both tabs use the same membership checks and selected dates.
 - Filter dates in the database before aggregating, use the existing group/date index, and return aggregates rather than downloading game histories. Keep ranking/commander pagination compact and reuse the central artwork cache and saved passport framing.
 
 # Second commanders
