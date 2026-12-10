@@ -1,6 +1,11 @@
 // Newest first. Summarize shipped features, fixes, and stability improvements.
 // Dates reflect publication; group related changes and omit minor layout tweaks.
 export const changelogEntries=[
+ {date:'2026-12-08',title:'Save games in progress',updates:[
+  'Start a game with the winner set to In progress, save what you know, and return to it from your Ledger history when you are ready to finish.',
+  'Player names and commanders can be blank or typed freely without choosing suggestions. You can save an unfinished game before selecting your own deck.',
+  'In-progress games stay private and do not affect completed-game statistics, shared snapshots, friend game requests, or playgroup rankings. Choose your deck and a winner to finish the game.'
+ ]},
  {date:'2026-12-05',title:'Bulk deck editing and deck privacy',updates:[
   'Use Bulk edit on My Decks to select active or archived decks and change their visibility, bracket, theme, or archive status together. Fields you leave unchanged keep their current values.',
   'Set individual decks to Public or Private when creating or editing them. Deck pages show their visibility alongside the deck details.',
