@@ -1,3 +1,4 @@
+import {gameOutcome,seatIndex,readGameDrafts,saveGameEntry,needsGameDraft} from './ledger-game-drafts.js?v=1';
 const embeddedRecorder=new URLSearchParams(location.search).get('record_embed')==='1';
 const tellRecorder=(type,details={})=>{if(embeddedRecorder&&window.parent!==window)window.parent.postMessage({type,...details},location.origin)};
 let editorReady=false,pendingGlobalEditor=false;
@@ -19,10 +20,10 @@ import {commanderColors} from './ledger-commander-colors.js?v=second-commanders-
 import {renderAdditionalLedgerStats} from './ledger-additional-stats.js?v=prepared-perf-1';
 import {createLedgerArtController} from './ledger-art-adjustment.js?v=history-2';
 import {loadFriendDisplayNames,gamePlayerDisplayName} from './friend-display-names.js?v=identities-6';
-import {attachGameFriend,createGameFriendService,gamePlayerSnapshot} from './ledger-friends.js?v=second-commanders-1';
+import {attachGameFriend,createGameFriendService,gamePlayerSnapshot} from './ledger-friends.js?v=drafts-1';
 import {confirmGameDeletion} from './game-delete-dialog.js?v=1';
 import {demoDecks,demoGames} from './demo-data.js?v=1';
-import {gameMatchesSearch} from './game-history-search.js?v=search-4';
+import {gameMatchesSearch} from './game-history-search.js?v=drafts-1';
 import {isGenericOpponentName} from './opponent-names.js?v=1';
 import {mountLedgerTrend} from './ledger-trend-controls.js?v=loading-3';
 import {createClient} from './vendor/supabase-js.mjs';
@@ -32,7 +33,7 @@ const friendService=createGameFriendService(sb,{groupMembers:()=>gamePlaygroup.m
 const historyLinker=createGameHistoryLinker(sb);
 const $=id=>document.getElementById(id);
 let friendDisplayNames=new Map();
-let user=null,decks=[],games=[],playerCount=4,editingGameId=null,savingGame=false;
+let user=null,decks=[],games=[],draftGames=[],playerCount=4,editingGameId=null,editingDraftId=null,savingGame=false;
 gamePlaygroup=createPlaygroupGameField({client:sb,getUser:()=>user,getPlayers:()=>[...document.querySelectorAll('.player-row')].map(gamePlayerSnapshot),select:$('gamePlaygroup'),prompt:$('gamePlaygroupPrompt'),status:$('gamePlaygroupStatus'),note:$('gamePlaygroupSnapshotNote')});
 $('gameForm').addEventListener('game-participants-changed',()=>gamePlaygroup.reconsider());$('gameForm').addEventListener('input',()=>gamePlaygroup.reconsider());
 let ledgerSettings=normalizeLedgerSettings();
@@ -125,16 +126,16 @@ function drawPlayers(prefill=null){
   const row=el('div');row.className='player-row';const art=el('div');art.className='commander-art';art.setAttribute('aria-hidden','true');row.append(art,el('h4',i===0?'Player 1 · You':'Player '+(i+1)));
   const fields=el('div');fields.className='player-fields';
   const nameLabel=el('label',i===0?'Player name':'Player name (optional)');const name=el('input');name.className='player-name';name.placeholder=i===0?'You':'Player '+(i+1);name.required=false;name.maxLength=80;name.value=old[i]?.name||'';if(i===0){name.value='You';name.readOnly=true}nameLabel.append(name);
-  const commanderLabel=el('label',i===0?'Your deck':'Commander');const commander=el('input');commander.className='player-commander';commander.required=true;commander.maxLength=200;commander.placeholder='Commander name';commander.value=old[i]?.commander||'';if(i===0){commander.readOnly=true;commander.type='hidden';commander.required=false;commanderLabel.append(ownDeckPicker)}commanderLabel.append(commander);if(i!==0){attachCommanderSearch(commander);attachSecondCommander(commander,{attachSearch:attachCommanderSearch,changed:()=>{row.recordedDeckId=null}});}
+  const commanderLabel=el('label',i===0?'Your deck (optional for in-progress games)':'Commander');const commander=el('input');commander.className='player-commander';commander.required=false;commander.maxLength=200;commander.placeholder='Commander name';commander.value=old[i]?.commander||'';if(i===0){commander.placeholder='Or write your commander';commander.required=false;commanderLabel.append(ownDeckPicker)}commanderLabel.append(commander);if(i!==0){attachCommanderSearch(commander);attachSecondCommander(commander,{attachSearch:attachCommanderSearch,changed:()=>{row.recordedDeckId=null}});}
   fields.append(nameLabel,commander.secondCommander?.root||commanderLabel);row.append(fields);container.append(row);if(i!==0)attachGameFriend({row,name,commander,snapshot:old[i],service:friendService,onCommander:value=>showCommanderArt(row,value)});if(i!==0&&old[i]?.commander)showCommanderArt(row,old[i].commander);
  }
  const table=el('div');table.className='pod-table';table.setAttribute('aria-hidden','true');table.append(el('strong','COMMANDER'),el('span','The Pod'));container.append(table);
- const first=$('firstPlayer'),winner=$('winnerPlayer'),previousFirst=first.value,previousWinner=winner.value;first.replaceChildren();winner.replaceChildren();
+ const first=$('firstPlayer'),winner=$('winnerPlayer'),previousFirst=first.value,previousWinner=winner.value;first.replaceChildren(new Option('Not recorded',''));winner.replaceChildren(new Option('In progress',''));
  for(let i=0;i<playerCount;i++){const label='Player '+(i+1)+(i===0?' (You)':'');for(const select of [first,winner]){const option=el('option',label);option.value=String(i);select.append(option)}}
- first.value=previousFirst&&Number(previousFirst)<playerCount?previousFirst:'0';winner.value=previousWinner&&Number(previousWinner)<playerCount?previousWinner:'0';$('addPlayer').disabled=playerCount>=6;$('removePlayer').disabled=playerCount<=2;
+ first.value=previousFirst&&Number(previousFirst)<playerCount?previousFirst:'';winner.value=previousWinner!==''&&Number(previousWinner)<playerCount?previousWinner:'';$('addPlayer').disabled=playerCount>=6;$('removePlayer').disabled=playerCount<=2;
  syncOwnCommander();
 }
-function syncOwnCommander(){const deck=decks.find(d=>d.id===$('deck').value);const input=$('playerRows').querySelector('.player-commander');if(input){input.value=deck?.commander||'';const row=input.closest('.player-row');let summary=row.querySelector('.own-commanders');if(!summary){summary=el('div');summary.className='own-commanders';input.after(summary)}summary.replaceChildren();const names=commanderNames(input.value);if(names.length){summary.append(el('small',names[0]));const label=el('label');label.className='second-commander-toggle';const check=el('input');check.type='checkbox';check.checked=names.length>1;check.disabled=true;label.title='Commanders are saved on the selected deck.';label.append(check,document.createTextNode('Second Commander?'));summary.append(label);if(names[1])summary.append(el('small',names.slice(1).join(' / ')))}showCommanderArt(row,input.value)}updateHistoryArtworkControl()}
+function syncOwnCommander(){const deck=decks.find(d=>d.id===$('deck').value);const input=$('playerRows').querySelector('.player-commander');if(input){if(deck)input.value=deck.commander||'';input.type=deck?'hidden':'text';input.readOnly=!!deck;const row=input.closest('.player-row');let summary=row.querySelector('.own-commanders');if(!summary){summary=el('div');summary.className='own-commanders';input.after(summary)}summary.replaceChildren();const names=commanderNames(input.value);if(names.length){summary.append(el('small',names[0]));const label=el('label');label.className='second-commander-toggle';const check=el('input');check.type='checkbox';check.checked=names.length>1;check.disabled=true;label.title='Commanders are saved on the selected deck.';label.append(check,document.createTextNode('Second Commander?'));summary.append(label);if(names[1])summary.append(el('small',names.slice(1).join(' / ')))}showCommanderArt(row,input.value)}updateHistoryArtworkControl()}
 $('addPlayer').onclick=()=>{if(playerCount<6){playerCount++;drawPlayers()}};
 $('removePlayer').onclick=()=>{if(playerCount>2){playerCount--;drawPlayers()}};
 function updateHistoryArtworkControl(){const deck=decks.find(d=>d.id===$('deck').value);$('adjustHistoryArtwork').hidden=!user||!deck?.commander;$('historyArtworkStatus').textContent=''}
@@ -163,11 +164,11 @@ async function loadLedger(){
  $('openLedgerSettings').hidden=!user;
  if(user&&!embeddedRecorder){try{const state=await readLedgerState(sb,user);ledgerSettings=state.settings;updateSettingsForm(ledgerSettings);updateLedgerNotices(state.updates);if(openSettingsFromUrl){openSettingsFromUrl=false;$('openLedgerSettings').click()}$('statisticsSection').hidden=false;$('shareLedgerLink').hidden=false}catch(error){$('statisticsSection').hidden=true;message('Unable to load Ledger settings. Reload to try again.');return}}else{updateLedgerNotices([]);ledgerSettings=normalizeLedgerSettings();$('statisticsSection').hidden=false}
  if(!user&&embeddedRecorder){tellRecorder('recorder-error',{message:'Sign in again to record a game.'});return}
- if(!user){decks=demoDecks;games=demoGames;$('save').disabled=true;const filter=$('historyDeckFilter');filter.replaceChildren(el('option','All decks'));filter.firstChild.value='';for(const deck of decks){const option=el('option',deck.name);option.value=deck.id;filter.append(option)}message('');render();return}
+ if(!user){decks=demoDecks;games=demoGames;draftGames=[];$('save').disabled=true;const filter=$('historyDeckFilter');filter.replaceChildren(el('option','All decks'));filter.firstChild.value='';for(const deck of decks){const option=el('option',deck.name);option.value=deck.id;filter.append(option)}message('');render();return}
  $('save').disabled=false;
  const d=await sb.from('decks').select('id,name,commander,created_at,archived_at').eq('owner_id',user.id).order('name');
  if(d.error){message('Unable to load decks: '+d.error.message);tellRecorder('recorder-error',{message:'Your decks could not load. Close this window and try again.'});return}
- decks=d.data||[];const select=$('deck');select.replaceChildren(el('option','Select your deck'));select.firstChild.value='';
+ decks=d.data||[];const select=$('deck');select.replaceChildren(el('option','Select your deck (optional for in-progress games)'));select.firstChild.value='';
  const alphabetical=(a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true})||a.commander.localeCompare(b.commander,undefined,{sensitivity:'base',numeric:true});
  const activeDecks=decks.filter(d=>!d.archived_at).sort(alphabetical);
  const archivedDecks=decks.filter(d=>!!d.archived_at).sort(alphabetical);
@@ -179,17 +180,17 @@ async function loadLedger(){
  }
  const filter=$('historyDeckFilter');filter.replaceChildren();const all=el('option','All decks');all.value='';filter.append(all);for(const deck of decks){const option=el('option',deck.name+(deck.archived_at?' (Archived)':'')+' — '+deck.commander);option.value=deck.id;filter.append(option)}
  const requestedDeck=new URLSearchParams(location.search).get('deck');if(requestedDeck&&decks.some(d=>d.id===requestedDeck))filter.value=requestedDeck;
- syncOwnCommander();editorReady=true;if(embeddedRecorder){resetEditor();setEditorOpen(true);if(!decks.length){message('Add a deck before recording your first game. ');const link=el('a','Create a deck');link.href='./import.html';link.target='_top';$('gameFormStatus').append(link);$('save').disabled=$('saveGoToLedger').disabled=true}tellRecorder('recorder-ready',{ownerId:user.id})}else{await refresh();if(pendingGlobalEditor){pendingGlobalEditor=false;resetEditor();setEditorOpen(true)}}
+ syncOwnCommander();editorReady=true;if(embeddedRecorder){resetEditor();setEditorOpen(true);if(!decks.length)message('You can save an in-progress game now and choose a deck later.');tellRecorder('recorder-ready',{ownerId:user.id})}else{await refresh();if(pendingGlobalEditor){pendingGlobalEditor=false;resetEditor();setEditorOpen(true)}}
 }
 async function refresh(){
  const done=startStatLoading($('statisticsSection'));
  try{return await refreshLedger()}finally{done()}
 }
 async function refreshLedger(){
- const [r,names]=await Promise.all([sb.from('personal_games').select('id,deck_id,played_at,won,opponents,notes,players,first_player,winner_player,playgroup_id').eq('owner_id',user.id).order('played_at',{ascending:false}).order('id',{ascending:false}),loadFriendDisplayNames(sb)]);
+ const [r,names,drafts]=await Promise.all([sb.from('personal_games').select('id,deck_id,played_at,won,opponents,notes,players,first_player,winner_player,playgroup_id').eq('owner_id',user.id).order('played_at',{ascending:false}).order('id',{ascending:false}),loadFriendDisplayNames(sb),readGameDrafts(sb).then(data=>({data}),error=>({error}))]);
  friendDisplayNames=names;
  if(r.error){message('Unable to load your games. Please contact the app administrator. '+r.error.message);$('save').disabled=true;return}
- games=r.data||[];message('');render();
+ games=r.data||[];draftGames=drafts.data||[];message(drafts.error?'In-progress games could not load. Reload before creating another copy.':'');render();
 }
 function setEditorOpen(open){
  if(open)gamePlaygroup.load(true);
@@ -209,25 +210,25 @@ $('gameEditor').addEventListener('cancel',event=>{event.preventDefault();cancelG
 $('gameEditor').addEventListener('close',()=>{if(!$('gameEditor').open){document.body.classList.remove('game-editor-open');$('openGameForm').setAttribute('aria-expanded','false')}});
 function resetEditor(){
  gamePlaygroup.reset();
- editingGameId=null;$('formTitle').textContent='Record a game';$('save').textContent='Save';$('cancelEdit').hidden=false;
+ editingGameId=null;editingDraftId=null;$('formTitle').textContent='Record a game';$('save').textContent='Save';$('cancelEdit').hidden=false;
  $('deck').value='';$('notes').value='';$('date').value=new Date().toLocaleDateString('en-CA');
- playerCount=4;drawPlayers([]);$('firstPlayer').value='0';$('winnerPlayer').value='0';setEditorOpen(false);
+ playerCount=4;drawPlayers([]);$('firstPlayer').value='';$('winnerPlayer').value='';setEditorOpen(false);
 }
 async function deleteGame(game,button){
  if(!user){location.href='./sign-in.html';return}
  button.disabled=true;
  try{
   if(!await confirmGameDeletion())return;
-  const {error}=await sb.from('personal_games').delete().eq('id',game.id).eq('owner_id',user.id).select('id').single();
+  const {error}=game.is_draft?await sb.rpc('manage_ledger_game_draft',{action:'delete',target_draft:game.id}):await sb.from('personal_games').delete().eq('id',game.id).eq('owner_id',user.id).select('id').single();
   if(error)throw error;
-  if(editingGameId===game.id)resetEditor();
+  if(editingGameId===game.id||editingDraftId===game.id)resetEditor();
   await refresh();
  }catch(error){message('Delete failed: '+error.message);statGames.error('Delete failed: '+error.message)}finally{button.disabled=false}
 }
 function editGame(game){
  if(!user){location.href='./sign-in.html';return}
- setEditorOpen(true);editingGameId=game.id;$('formTitle').textContent='Edit game';$('save').textContent='Save changes';$('cancelEdit').hidden=false;
- gamePlaygroup.reset(game.playgroup_id||null,game.players||[]);
+ setEditorOpen(true);editingGameId=game.is_draft?null:game.id;editingDraftId=game.is_draft?game.id:null;$('formTitle').textContent='Edit game';$('save').textContent='Save changes';$('cancelEdit').hidden=false;
+ gamePlaygroup.reset(game.playgroup_id||null,game.players||[]);if(game.is_draft)$('gamePlaygroupSnapshotNote').hidden=true;
  $('deck').value=game.deck_id;$('date').value=game.played_at;$('notes').value=game.notes||'';
  const own=decks.find(d=>d.id===game.deck_id);
  const existing=Array.isArray(game.players)&&game.players.length?game.players:[
@@ -235,8 +236,8 @@ function editGame(game){
   ...(game.opponents||[]).map((commander,i)=>({name:'Opponent '+(i+1),commander}))
  ];
  playerCount=Math.max(2,Math.min(6,existing.length||4));drawPlayers(existing);
- $('firstPlayer').value=String(Number.isInteger(game.first_player)?game.first_player:0);
- $('winnerPlayer').value=String(Number.isInteger(game.winner_player)?game.winner_player:(game.won?0:Math.min(1,playerCount-1)));
+ $('firstPlayer').value=Number.isInteger(game.first_player)?String(game.first_player):'';
+ $('winnerPlayer').value=game.is_draft?(Number.isInteger(game.winner_player)?String(game.winner_player):''):String(Number.isInteger(game.winner_player)?game.winner_player:(game.won?0:Math.min(1,playerCount-1)));
  $('deck').focus();
  message('Editing saved game. Save changes when finished.');
 }
@@ -259,9 +260,9 @@ for(const id of ['ledgerDeckSort','ledgerDeckDirection'])$(id).addEventListener(
 $('deckCarouselPrev').onclick=()=>{$('deckStats').scrollBy({left:-$('deckStats').clientWidth*.85,behavior:'smooth'})};
 $('deckCarouselNext').onclick=()=>{$('deckStats').scrollBy({left:$('deckStats').clientWidth*.85,behavior:'smooth'})};
 
-function calendarFilteredGames(){
+function calendarFilteredGames(rows=games){
  const mode=$('statsDatePreset').value;
- if(mode==='all')return games;
+ if(mode==='all')return rows;
  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  const localDate=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return null;const [y,m,d]=value.split('-').map(Number);const date=new Date(y,m-1,d);return date.getFullYear()===y&&date.getMonth()===m-1&&date.getDate()===d?date:null};
  let start=null,end=today;
@@ -272,7 +273,7 @@ function calendarFilteredGames(){
  else if(mode==='30'){start=new Date(today);start.setDate(start.getDate()-29)}
  else if(mode==='90'){start=new Date(today);start.setDate(start.getDate()-89)}
  else if(mode==='custom'){start=localDate($('statsDateStart').value);end=localDate($('statsDateEnd').value);if(!start||!end||start>end)return []}
- return games.filter(g=>{const date=localDate(g.played_at);return !!date&&(!start||date>=start)&&date<=end});
+ return rows.filter(g=>{const date=localDate(g.played_at);return !!date&&(!start||date>=start)&&date<=end});
 }
 $('statsDatePreset').addEventListener('change',()=>{$('statsCustomDates').hidden=$('statsDatePreset').value!=='custom';ledgerTrend.sync();render()});
 for(const id of ['statsDateStart','statsDateEnd'])$(id).addEventListener('change',()=>{ledgerTrend.sync();render()});
@@ -281,10 +282,10 @@ function filteredGames(){
  const today=new Date();const localToday=new Date(today.getFullYear(),today.getMonth(),today.getDate());
  const cutoff=new Date(localToday);cutoff.setDate(cutoff.getDate()-29);
  const toDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return null;const [y,m,day]=d.split('-').map(Number);const parsed=new Date(y,m-1,day);return parsed.getFullYear()===y&&parsed.getMonth()===m-1&&parsed.getDate()===day?parsed:null};
- return games.filter(g=>{
+ return [...games,...draftGames].filter(g=>{
   if(deck&&g.deck_id!==deck)return false;
   if(!gameMatchesSearch(g,decks.find(d=>d.id===g.deck_id),$('historySearch').value,friendDisplayNames))return false;
-  if(result==='wins'&&!g.won||result==='losses'&&g.won)return false;
+  if(result==='progress'&&!g.is_draft||result==='wins'&&(g.is_draft||!g.won)||result==='losses'&&(g.is_draft||g.won))return false;
   if(period!=='all'){const date=toDate(g.played_at);if(!date||date>localToday)return false;if(period==='30'&&date<cutoff)return false;if(period==='year'&&date.getFullYear()!==today.getFullYear())return false}
   return true;
  });
@@ -412,26 +413,27 @@ function renderWinrateTrend(){ledgerTrend.render()}
 
 function renderCompactGame(g){
  const deck=decks.find(d=>d.id===g.deck_id);
-   const item=el('article');item.className='compact-game '+(g.won?'compact-game-win':'compact-game-loss');
+   const item=el('article');item.className='compact-game '+(g.is_draft?'compact-game-progress':g.won?'compact-game-win':'compact-game-loss');
    const row=el('div');row.className='compact-game-row';
    const date=el('span',g.played_at);date.className='compact-game-date';
    const deckArt=el('div');deckArt.className='compact-game-art';deckArt.setAttribute('aria-hidden','true');row.append(deckArt);
    if(deck?.commander){const artName=deck.commander.trim(),image=el('div');image.className='compact-game-art-image';deckArt.append(image);ledgerArt.watch(image,{slot:'compact-history',commander:artName});if(artName)getCommanderArtwork(artName).then(url=>{if(image.isConnected&&url)image.style.backgroundImage='url("'+url+'")'}).catch(()=>{})}
-   const deckName=el('strong');deckName.append(historyDeckTitle(deck?.name||'Deleted deck',deck?.id,!!user));deckName.className='compact-game-deck-title';
+   const deckName=el('strong');deckName.append(historyDeckTitle(deck?.name||(g.is_draft?(g.players?.[0]?.commander||'In-progress game'):'Deleted deck'),deck?.id,!!user));deckName.className='compact-game-deck-title';
    const players=el('span');players.className='compact-game-players';
    const playerNames=Array.isArray(g.players)&&g.players.length
     ?g.players.map((p,i)=>gamePlayerDisplayName(p,friendDisplayNames,'Player '+(i+1)))
     :['You',...(Array.isArray(g.opponents)?g.opponents:[])];
    playerNames.forEach((name,index)=>{if(index)players.append(document.createTextNode(' · '));players.append(markHistoryPlayer(el('span',name),g,index));if(index)players.append(historyFriendDeckSlot(g,index,true))});
    players.title=playerNames.join(', ');
-   const info=el('div');info.className='compact-game-info';const outcome=el('span',g.won?'Win':'Loss');outcome.className='compact-game-outcome';info.append(date,deckName,players);const edit=el('button',user?'Edit':'Sign in to edit');edit.type='button';edit.className='compact-game-edit';edit.setAttribute('aria-label','Edit game from '+g.played_at+' with '+(deck?.name||'Deleted deck'));edit.onclick=()=>editGame(g);const actions=el('div');actions.className='compact-game-actions';edit.textContent='Edit';actions.append(edit);if(user){const remove=el('button','Delete');remove.type='button';remove.className='compact-game-delete';remove.setAttribute('aria-label','Delete game from '+g.played_at+' with '+(deck?.name||'Deleted deck'));remove.onclick=()=>deleteGame(g,remove);actions.append(remove)}row.append(info,outcome,actions);item.append(row);return item;
+   const info=el('div');info.className='compact-game-info';const outcome=el('span',gameOutcome(g));outcome.className='compact-game-outcome';info.append(date,deckName,players);const edit=el('button',user?'Edit':'Sign in to edit');edit.type='button';edit.className='compact-game-edit';edit.setAttribute('aria-label','Edit game from '+g.played_at+' with '+(deck?.name||(g.is_draft?(g.players?.[0]?.commander||'In-progress game'):'Deleted deck')));edit.onclick=()=>editGame(g);const actions=el('div');actions.className='compact-game-actions';edit.textContent='Edit';actions.append(edit);if(user){const remove=el('button','Delete');remove.type='button';remove.className='compact-game-delete';remove.setAttribute('aria-label','Delete game from '+g.played_at+' with '+(deck?.name||(g.is_draft?(g.players?.[0]?.commander||'In-progress game'):'Deleted deck')));remove.onclick=()=>deleteGame(g,remove);actions.append(remove)}row.append(info,outcome,actions);item.append(row);return item;
 }
 
 function render(){
  statGames.refresh();
  const shareLink=$('shareLedgerLink');if(shareLink){const shareParams=new URLSearchParams({period:$('statsDatePreset').value});if($('statsDatePreset').value==='custom'){shareParams.set('start',$('statsDateStart').value);shareParams.set('end',$('statsDateEnd').value)}shareLink.href='./share-my-ledger.html?'+shareParams;}
  const visibleGames=calendarFilteredGames();
- const historyVisibleGames=filteredGames().filter(g=>visibleGames.includes(g));
+ const historyPeriodGames=calendarFilteredGames([...games,...draftGames]);
+ const historyVisibleGames=filteredGames().filter(g=>historyPeriodGames.includes(g));
  const sortedHistoryGames=[...historyVisibleGames].sort((a,b)=>$('historyDateSort').value==='oldest'?a.played_at.localeCompare(b.played_at)||String(a.id).localeCompare(String(b.id)):b.played_at.localeCompare(a.played_at)||String(b.id).localeCompare(String(a.id)));
  const pageSize=Number($('historyPageSize').value)||10;
  const pageCount=Math.max(1,Math.ceil(sortedHistoryGames.length/pageSize));
@@ -502,8 +504,8 @@ function render(){
  if(!decks.length)byDeck.append(el('p','Import a deck first to start tracking.'));
  const history=$('history');history.replaceChildren();history.classList.toggle('history-compact',historyView==='compact');
  const pagination=$('historyPagination');pagination.replaceChildren();
- $('historyCount').textContent=historyVisibleGames.length+' of '+games.length+' games match your filters';
- if(!historyVisibleGames.length){history.append(el('p',games.length?'No games match these filters.':'No games recorded yet.'));return}
+ $('historyCount').textContent=historyVisibleGames.length+' of '+(games.length+draftGames.length)+' games match your filters';
+ if(!historyVisibleGames.length){history.append(el('p',(games.length+draftGames.length)?'No games match these filters.':'No games recorded yet.'));return}
 
  const goToPage=page=>{historyPage=page;render();$('gameHistorySection').scrollIntoView({block:'start',behavior:'smooth'})};
  if(pageCount>1){
@@ -518,7 +520,7 @@ function render(){
   if(historyView==='compact'){history.append(renderCompactGame(g));continue}
   const record=el('article');record.className='game-record';
   const header=el('div');header.className='game-record-header';
-  const heading=el('div'),deckHeading=el('strong');deckHeading.append(document.createTextNode((g.won?'Win':'Loss')+' · '),historyDeckTitle(deck?.name||'Deleted deck',deck?.id,!!user));heading.append(deckHeading,el('div',g.played_at));
+  const heading=el('div'),deckHeading=el('strong');deckHeading.append(document.createTextNode(gameOutcome(g)+' · '),historyDeckTitle(deck?.name||(g.is_draft?(g.players?.[0]?.commander||'In-progress game'):'Deleted deck'),deck?.id,!!user));heading.append(deckHeading,el('div',g.played_at));
   const edit=el('button',user?'Edit':'Sign in to edit');edit.type='button';edit.onclick=()=>editGame(g);
   const remove=el('button','Delete');remove.type='button';remove.hidden=!user;
   remove.onclick=()=>deleteGame(g,remove);
@@ -547,28 +549,26 @@ function render(){
   if(g.notes){const note=el('p',g.notes);note.className='history-note';record.append(note)}
   history.append(record);
  }
- if(user)historyLinker.hydrate(history,historyGames);
+ if(user)historyLinker.hydrate(history,historyGames.filter(g=>!g.is_draft));
 }
 $('gameForm').onsubmit=async e=>{
  e.preventDefault();if(!user||savingGame)return;
- const deck_id=$('deck').value;if(!decks.some(d=>d.id===deck_id)){message('Select one of your decks.');return}
+ const deck_id=$('deck').value||null;if(deck_id&&!decks.some(d=>d.id===deck_id)){message('Select one of your decks.');return}
  const played_at=$('date').value;
  if([...document.querySelectorAll('.player-row')].some(row=>row.friendLoading)){message('Wait for the friend deck choices to finish loading.');return}
- if([...document.querySelectorAll('.player-commander')].some(input=>input.secondCommander&&!input.secondCommander.valid())){message('Select two different commanders, or uncheck Second Commander?.');return}
+ if([...document.querySelectorAll('.player-commander')].some(input=>{const pair=input.secondCommander;if(!pair?.toggle.checked||!pair.input.value.trim())return false;return input.value.trim().toLowerCase()===pair.input.value.trim().toLowerCase()})){message('Enter two different commanders, or uncheck Second Commander?.');return}
  const players=[...document.querySelectorAll('.player-row')].map((row,i)=>({...gamePlayerSnapshot(row),...(i===0?{name:'You'}:{})}));
- if(!played_at||players.length<2||players.length>6||players.some(p=>!p.commander)){message('Enter a date and select a commander for everyone. Player names are optional.');return}
+ if(!played_at||players.length<2||players.length>6){message('Enter a date. Player names and commanders can be added later.');return}
  const taggedIds=players.map(p=>p.friend_id||p.participant_id).filter(Boolean);if(new Set(taggedIds).size!==taggedIds.length){message('Tag each player only once in a game.');return}
- const opponentInputs=[...document.querySelectorAll('.player-row')].slice(1).map(r=>r.querySelector('.player-commander'));
- if(opponentInputs.some(input=>input.getSelectedCommander?.()!==input.value.trim()||input.secondCommander&&!input.secondCommander.valid())){message('Select each opponent commander from the Scryfall suggestions.');return}
- const first_player=Number($('firstPlayer').value),winner_player=Number($('winnerPlayer').value);
- if(!Number.isInteger(first_player)||!Number.isInteger(winner_player)||first_player<0||winner_player<0||first_player>=players.length||winner_player>=players.length){message('Select who went first and who won.');return}
+ const first_player=seatIndex($('firstPlayer').value),winner_player=seatIndex($('winnerPlayer').value);
+ if([first_player,winner_player].some(value=>value!==null&&(!Number.isInteger(value)||value<0||value>=players.length))){message('Select a player in this game.');return}
  const savingOwner=user.id;const goToLedger=e.submitter?.id==='saveGoToLedger';const button=$('save');button.disabled=true;$('saveGoToLedger').disabled=true;savingGame=true;message('Saving game…');
  const payload={deck_id,played_at,playgroup_id:gamePlaygroup.value(),won:winner_player===0,opponents:players.slice(1).map(p=>p.commander),players,first_player,winner_player,notes:$('notes').value.trim()};
  try{
-  const r=editingGameId?await sb.from('personal_games').update(payload).eq('id',editingGameId).eq('owner_id',user.id):await sb.from('personal_games').insert({...payload,owner_id:user.id});
+  const r=await saveGameEntry(sb,user.id,payload,{gameId:editingGameId,draftId:editingDraftId});
   if(user?.id!==savingOwner)return;
   if(r.error){message('Save failed: '+r.error.message+(r.error.message.includes('column')?' — Please contact the app administrator.':''));return}
-  savingGame=false;if(embeddedRecorder){tellRecorder('recorder-saved',{ownerId:user.id,goToLedger});return}resetEditor();await refresh();document.dispatchEvent(new Event('onboarding-progress'));if(goToLedger)location.assign('./ledger.html#gameHistorySection');
+  savingGame=false;if(embeddedRecorder){tellRecorder('recorder-saved',{ownerId:user.id,goToLedger,inProgress:needsGameDraft(payload)});return}resetEditor();await refresh();document.dispatchEvent(new Event('onboarding-progress'));if(goToLedger)location.assign('./ledger.html#gameHistorySection');
  }catch(error){message('Save failed: '+error.message)}finally{button.disabled=false;$('saveGoToLedger').disabled=false;savingGame=false}
 
 };

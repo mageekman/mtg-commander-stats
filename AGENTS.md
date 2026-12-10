@@ -57,7 +57,7 @@ When adding any new Ledger statistic:
 # Second commanders
 
 - Decks and recorded players store an optional commander pair as `First / Second` in the existing commander field. Each pair remains one deck/seat/game; never add a player or duplicate a win for the second commander.
-- Use separate, optional second-commander controls. Own-game commanders come from the selected deck; tagged friend decks retain both commanders and their deck association. Clearing the checkbox removes only the second commander from future saves, not historical snapshots.
+- Use separate, optional second-commander controls. Completed own-game commanders come from the selected deck; an in-progress game without a deck may keep free-form commander text until a deck is selected. Tagged friend decks retain both commanders and their deck association. Clearing the checkbox removes only the second commander from future saves, not historical snapshots.
 - A spaced single slash is the pair separator. Preserve ampersands in real card names (Minsc & Boo) and double-faced `//` names. Resolve legacy ampersand pairs only after a full-name card lookup fails.
 - Combine both color identities, deduplicate colors, and retain unknown identity as unknown. Fetch individual cards through the shared Scryfall cache; never send a combined explicit pair as one card lookup. Preserve public sharing and independent shared-game rules.
 
@@ -67,3 +67,11 @@ When adding any new Ledger statistic:
 - Save keeps the current URL and refreshes affected data through the owner-scoped `command-ledger-game-recorded` event. Save and go to Ledger navigates only after a successful write. Preserve partner commanders, friend/game invitations, playgroup consent, and artwork controls.
 - Accept recorder messages only from the current iframe and exact origin, with the current owner ID. Close on account changes, prevent duplicate saves and cancellation during writes, and return focus to the navigation action.
 - Keep loading/error/no-deck states actionable, and route signed-out players through sign-in without ever saving example data.
+
+# In-progress Ledger games
+
+- Unfinished games live in `private.ledger_game_drafts`, not `public.personal_games`. They appear only in their owner’s Ledger history and never enter completed-game totals, win rates, public profiles, share exports, friend requests, or playgroup snapshots.
+- Winner defaults to an empty In progress option; parse empty player selections as null, never Player 1. Names and commanders may be blank or free-form. Scryfall suggestions are optional when recording games, including partners.
+- Choosing an owned deck and a winner finishes a game. Keep unknown starting players null. Finish drafts atomically under a row lock, create one completed record, and remove the draft in the same transaction; failures must preserve the draft.
+- Reopening completed games preserves record identity, creation time, imported invitation markers, recorded participant authorization, and shared-event identity. Existing accepted copies, invitations, and playgroup snapshots remain independent. Never trust user-supplied original-record metadata or draft participant IDs as authorization.
+- All draft RPCs authenticate and scope reads, writes, completion, and deletion to the owner. Keep tables private with no direct client grants. Preserve the same save behavior in the embedded global recorder and native Ledger editor, including accounts without decks.

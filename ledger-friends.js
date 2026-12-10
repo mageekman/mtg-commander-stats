@@ -26,7 +26,7 @@ export function attachGameFriend({row,name,commander,snapshot,service,onCommande
  let sequence=0,picker=null;
  const setCommander=value=>{commander.secondCommander?.set(value);if(!commander.secondCommander)commander.value=value;commander.setSelectedCommander?.(commander.value);onCommander(value)};
  const close=()=>{menu.hidden=true;menu.replaceChildren();name.setAttribute('aria-expanded','false')};
- function manual(){commander.secondCommander?.editable(true);picker?.remove();picker=null;if(wrap)wrap.hidden=false;commander.required=true;commander.disabled=false;row.friendSelection=null;row.friendLoading=false}
+ function manual(){commander.secondCommander?.editable(true);picker?.remove();picker=null;if(wrap)wrap.hidden=false;commander.required=false;commander.disabled=false;row.friendSelection=null;row.friendLoading=false}
  async function choose(friend,restoring=false){
   const current=++sequence;close();manual();if(!restoring){row.recordedParticipantId=null;row.recordedDeckId=null;}if(!restoring)name.value='@'+friend.handle;
   if(friend.playgroup_only){row.friendSelection={participant_id:friend.id};row.friendLoading=false;commander.disabled=false;status.textContent='Playgroup member tagged. Enter their commander.';row.dispatchEvent(new CustomEvent('game-participants-changed',{bubbles:true}));return}
@@ -37,7 +37,7 @@ export function attachGameFriend({row,name,commander,snapshot,service,onCommande
    if(restoring&&snapshot?.friend_deck_id&&!decks.some(deck=>deck.id===snapshot.friend_deck_id)){manual();setCommander(snapshot.commander||'');status.textContent='Deck unavailable. Saved name and commander kept.';return}
    if(!decks.length){status.textContent='No shared active decks with games. Enter a commander manually.';return}
    if(restoring&&!snapshot.friend_deck_id){status.textContent='Recorded commander kept for @'+friend.handle+'.';return}
-   picker=document.createElement('select');picker.className='game-friend-deck';picker.required=true;picker.setAttribute('aria-label','Deck for @'+friend.handle);
+   picker=document.createElement('select');picker.className='game-friend-deck';picker.required=false;picker.setAttribute('aria-label','Deck for @'+friend.handle);
    const blank=document.createElement('option');blank.value='';blank.textContent='Choose their deck';picker.append(blank);
    for(const deck of decks){const option=document.createElement('option');option.value=deck.id;option.textContent=deck.name+' — '+deck.commander;picker.append(option)}
    wrap.hidden=true;commander.secondCommander?.editable(false);commander.required=false;wrap.after(picker);
